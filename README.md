@@ -61,7 +61,7 @@ fi
 - `gh-workflow-run`: GitHub Actions 워크플로우를 선택하여 실행합니다. (`gh`, `fzf`, `jq` 필요)
 - `is-merged`: 현재 브랜치가 대상 브랜치에 머지되었는지 확인합니다. (`fzf` 필요)
 - `activate`: 현재 디렉토리 또는 하위 디렉토리의 Python 가상 환경(`activate`)을 찾아 선택 후 활성화합니다. 심볼릭 링크/소유자/스크립트 형태를 확인하고 최종 확인 프롬프트를 보여줍니다. `--edit` 옵션으로 저장된 리스트를 직접 편집할 수 있습니다. (`fzf` 필요)
-- `codex`: 한 줄 프롬프트를 입력받아 `codex exec -- "<prompt>"`로 실행합니다. (`codex` 필요, `gum` 있으면 입력 UI 개선)
+- `codex`: 모델과 세션을 선택해 Codex에 프롬프트를 보냅니다. [Codex 사용법](#codex-사용법)
 - `gemini`: 한 줄 프롬프트를 입력받아 `gemini -p "<prompt>"`로 실행합니다. (`gemini -p "<prompt>"` 필요, `gum` 있으면 입력/스피너 UI 제공)
 - `spring-init`: Spring Initializr API를 사용하여 Spring Boot 프로젝트를 대화형으로 생성하고 현재 위치에 압축을 풉니다. (`curl`, `fzf`, `jq`, `tar` 필요)
 - `pdf-translator`: PDF 파일을 텍스트로 추출하여 번역합니다. (`python3`, `pymupdf`, `fzf` 필요)
@@ -85,7 +85,7 @@ fi
 - `activate`: 현재 디렉토리/하위 디렉토리에서 Python venv `activate` 파일을 찾아 선택 후 활성화합니다. 소유권/심볼릭 링크/스크립트 형태 검증과 확인 프롬프트를 포함합니다. `--edit` 옵션으로 저장된 리스트를 직접 편집할 수 있습니다. (`fzf` 필요)
 - `setup-agents`: 에이전트 설정 디렉토리(~/.agents 등)를 생성하고 `AGENTS.md` 심볼릭 링크를 구성합니다. (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.gemini/GEMINI.md)
 - `idea`: macOS에서 현재 디렉토리를 IntelliJ IDEA로 엽니다.
-- `codex`: 한 줄 프롬프트를 받아 `codex exec -- "<prompt>"`를 실행합니다. (`codex` 필요, `gum` 있으면 입력 UI 개선)
+- `codex`: 모델과 세션을 선택해 Codex에 프롬프트를 보냅니다. [Codex 사용법](#codex-사용법)
 - `gemini`: 한 줄 프롬프트를 받아 `gemini -p "<prompt>"`를 실행합니다. (`gemini` 필요, `gum` 있으면 입력/스피너 UI 제공)
 - `spring-init`: Spring Initializr API를 사용하여 Spring Boot 프로젝트를 대화형으로 생성하고 현재 위치에 압축을 풉니다. (`curl`, `fzf`, `jq`, `tar` 필요)
 - `pdf-translator`: PDF 텍스트를 추출해 번역하고 결과를 텍스트 파일로 저장합니다. (`python3`, `pymupdf`, `fzf` 필요)
@@ -123,13 +123,38 @@ fi
 
 ---
 
+## Codex 사용법
+
+```sh
+cmd codex
+cmd codex "이 스크립트의 동작을 설명해 줘."
+```
+
+`cmd codex`를 실행하면 바로 프롬프트를 입력할 수 있습니다. 인자로 프롬프트를 전달하면 선택 화면을 건너뛰고 기본 설정인 **Sol medium**으로 새 세션을 시작합니다.
+
+| 키 | 동작 |
+| --- | --- |
+| `←` / `→` | 모델과 추론 강도 선택 |
+| `↑` / `↓` | 새 세션 또는 기존 세션 선택 |
+| `Ctrl+P` | 현재 프로젝트와 전체 프로젝트의 세션 목록 전환 |
+| `Enter` | 선택한 모델과 세션으로 프롬프트 전송 |
+| `Esc` / `Ctrl+C` | 취소 |
+
+선택할 수 있는 설정은 **Terra low**, **Terra medium**, **Sol medium**, **Sol high**, **Astra high**, **Astra extrahigh**입니다. 붙여넣기 구분을 지원하는 터미널에서는 여러 줄을 붙여넣어도 줄바꿈이 유지되며, `Enter`를 눌러 전송합니다.
+
+기본 목록에는 현재 프로젝트의 로컬 세션이 날짜별로 표시됩니다. 상단의 `+new session`을 선택하면 새 세션을 시작하고, 기존 세션을 선택하면 이어서 진행합니다. 목록 오른쪽에서 선택한 세션의 제목, 작업 디렉터리, 모델, 최근 질문과 답변을 확인할 수 있습니다. 터미널 높이에 따라 표시되는 대화 분량이 달라집니다.
+
+실행 결과는 질문, `---`, 답변 순서로 표시됩니다. 실행에 실패하면 오류 정보가 표준 오류로 표시됩니다. 모델과 세션을 고르는 화면에는 `curses`를 지원하는 Python 3과 호환되는 터미널이 필요합니다. 선택 화면을 사용할 수 없는 환경에서는 기본 입력으로 실행하며, 터미널에 `gum`이 있으면 한 줄 입력에 사용합니다.
+
+---
+
 ## 커맨드 구동에 사용되는 라이브러리
 
 - `fzf`: 대화형 메뉴 선택에 사용됩니다. (`brew install fzf`)
 - `gh`: `gh-workflow-run` 명령 실행에 필요합니다. (`brew install gh`)
-- `gum` (선택): `codex`, `gemini` 명령의 한 줄 입력 UI 및 스피너 표시를 제공합니다. (`brew install gum`)
+- `gum` (선택): `codex`의 기본 한 줄 입력과 `gemini`의 입력 UI 및 스피너에 사용됩니다. (`brew install gum`)
 - `nkf`: 인코딩 확인 및 변환 스크립트에서 사용됩니다. (`brew install nkf`)
-- `python3`: `pdf-translator`, `transcribe` 명령 실행에 필요합니다.
+- `python3`: `pdf-translator`, `transcribe` 명령 실행과 `codex`의 대화형 모델 및 세션 선택에 필요합니다.
 - `pymupdf` (Python 라이브러리): PDF 텍스트 추출에 필요합니다. (`pip install pymupdf`)
 - `ffmpeg`: `transcribe`에서 오디오 전처리/디코딩에 필요합니다. (`brew install ffmpeg`)
 - `mlx-whisper` (Python 라이브러리): `transcribe` 전사 실행에 필요합니다. (`pip install mlx-whisper`)
