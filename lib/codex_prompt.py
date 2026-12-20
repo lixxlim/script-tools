@@ -35,6 +35,43 @@ def fallback_prompt():
     return sys.stdin.readline().rstrip("\n")
 
 
+def run_with_spinner(args, diagnostics):
+    if not (sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()
+            and os.environ.get("TERM") not in (None, "", "dumb")):
+        return subprocess.run(args, stderr=diagnostics).returncode
+
+    frames = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+    try:
+        frames.encode(sys.stderr.encoding or "ascii")
+    except UnicodeEncodeError:
+        frames = ".oOo"
+
+    # Hold the answer until the spinner has been cleared from the terminal.
+    with tempfile.TemporaryFile() as answer:
+        with subprocess.Popen(args, stdout=answer, stderr=diagnostics) as process:
+            frame = 0
+            try:
+                while True:
+                    try:
+                        code = process.wait(timeout=0.1)
+                        break
+                    except subprocess.TimeoutExpired:
+                        title = f"{frames[frame % len(frames)]} Waiting for Codex"
+                        width = shutil.get_terminal_size().columns
+                        print(f"\r{title[:max(0, width - 1)]}", end="", file=sys.stderr, flush=True)
+                        frame += 1
+            except KeyboardInterrupt:
+                process.kill()
+                raise
+            finally:
+                if frame:
+                    print("\r\x1b[K", end="", file=sys.stderr, flush=True)
+        answer.seek(0)
+        shutil.copyfileobj(answer, sys.stdout.buffer)
+        sys.stdout.buffer.flush()
+    return code
+
+
 def run_codex(preset, session, prompt):
     _, model, effort = preset
     args = ["codex", "exec"]
@@ -49,9 +86,9 @@ def run_codex(preset, session, prompt):
         safe_prompt = f"\x1b[90m{safe_prompt}\x1b[0m"
     print(safe_prompt, "---", sep="\n", flush=True)
     with tempfile.TemporaryFile() as diagnostics:
-        result = subprocess.run(args, stderr=diagnostics)
-        if result.returncode:
-            code = result.returncode if result.returncode > 0 else 128 - result.returncode
+        returncode = run_with_spinner(args, diagnostics)
+        if returncode:
+            code = returncode if returncode > 0 else 128 - returncode
             print(f"Codex 실행에 실패했습니다 (종료 코드: {code}).", file=sys.stderr)
             diagnostics.seek(max(0, diagnostics.tell() - 16384))
             lines = [label(line) for line in diagnostics.read().decode(errors="replace").splitlines()]
