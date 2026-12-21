@@ -87,10 +87,11 @@ cmd() {
         final_list+=("$name | ${cmd_descs[$name]}")
     done
 
-    # 3. Use fzf to select command
+    # 3. Close the fzf display before running the selected command.
     local line selected_name
     line=$(
         printf "%s\n" "${final_list[@]}" | fzf \
+            --clear \
             --delimiter='\s*\|\s*' \
             --with-nth=1,2 \
             --no-sort \

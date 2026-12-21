@@ -1,6 +1,6 @@
 alias agy='agy --dangerously-skip-permissions'
-alias co='codex'
-alias cop='cmd codex'
+alias cc='codex'
+alias ccp='cmd codex'
 
 function dockerps() {
   dps "$@"
